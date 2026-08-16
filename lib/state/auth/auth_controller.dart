@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/app_user.dart';
@@ -11,9 +13,25 @@ import 'auth_state.dart';
 class AuthController extends AsyncNotifier<AuthState> {
   @override
   Future<AuthState> build() async {
-    final session = ref.read(authRepositoryProvider).currentSession;
-    if (session == null) return const AuthUnauthenticated();
-    return _loadUser(session.user.id);
+    final authRepo = ref.read(authRepositoryProvider);
+    final session = authRepo.currentSession;
+    if (session != null) return _loadUser(session.user.id);
+
+    // Cold start: `Supabase.initialize` restores the persisted session
+    // asynchronously. If the user has signed in before, wait briefly for that
+    // recovery instead of wrongly showing the login screen.
+    final prefs = ref.read(appPrefsProvider);
+    if (!await prefs.getLastSignedIn()) {
+      return const AuthUnauthenticated();
+    }
+    try {
+      final restored = await authRepo.authStateChanges
+          .firstWhere((authState) => authState.session != null)
+          .timeout(const Duration(seconds: 3));
+      return await _loadUser(restored.session!.user.id);
+    } on TimeoutException {
+      return const AuthUnauthenticated();
+    }
   }
 
   Future<AuthState> _loadUser(String userId) async {
@@ -75,6 +93,7 @@ class AuthController extends AsyncNotifier<AuthState> {
           );
       final session = res.session;
       if (session == null) return const AuthUnauthenticated();
+      await ref.read(appPrefsProvider).setLastSignedIn(true);
       return _loadUser(session.user.id);
     });
     return state.hasValue && state.value is AuthAuthenticated;
@@ -86,6 +105,7 @@ class AuthController extends AsyncNotifier<AuthState> {
       final res = await ref
           .read(authRepositoryProvider)
           .signInWithPassword(email: email, password: password);
+      await ref.read(appPrefsProvider).setLastSignedIn(true);
       return _loadUser(res.user!.id);
     });
     return state.hasValue && state.value is AuthAuthenticated;
@@ -107,6 +127,7 @@ class AuthController extends AsyncNotifier<AuthState> {
           .verifyEmailOtp(email: email, token: token);
       final session = res.session;
       if (session == null) return const AuthUnauthenticated();
+      await ref.read(appPrefsProvider).setLastSignedIn(true);
       return _loadUser(session.user.id);
     });
     return state.hasValue && state.value is AuthAuthenticated;
@@ -117,6 +138,7 @@ class AuthController extends AsyncNotifier<AuthState> {
     try {
       await ref.read(authRepositoryProvider).signOut();
     } finally {
+      await ref.read(appPrefsProvider).setLastSignedIn(false);
       state = const AsyncValue.data(AuthUnauthenticated());
     }
   }

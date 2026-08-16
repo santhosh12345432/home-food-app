@@ -32,4 +32,10 @@ class AppPrefs {
 
   Future<double?> getCachedLongitude() async =>
       _prefs.getDouble(AppConstants.prefsUserLongitude);
+
+  Future<void> setLastSignedIn(bool value) =>
+      _prefs.setBool(AppConstants.prefsLastSignedIn, value);
+
+  Future<bool> getLastSignedIn() async =>
+      _prefs.getBool(AppConstants.prefsLastSignedIn) ?? false;
 }

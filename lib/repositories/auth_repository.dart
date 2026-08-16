@@ -12,6 +12,10 @@ class AuthRepository {
 
   User? get currentUser => _client.auth.currentUser;
 
+  /// Emits whenever the auth session changes (including session recovery on
+  /// cold start).
+  Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
+
   Future<AuthResponse> signUp({
     required String email,
     required String password,
