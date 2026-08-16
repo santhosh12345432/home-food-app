@@ -42,13 +42,14 @@ class FavouritesTab extends ConsumerWidget {
                 child: FoodCard(
                   food: food,
                   onTap: () => context.go(AppRoutes.foodDetail(food.id)),
-                  onAdd: () {
-                    ref
+                  onAdd: () async {
+                    final error = await ref
                         .read(cartControllerProvider.notifier)
                         .addFood(food.id, 1);
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('${food.name} added to cart'),
+                        content: Text(error ?? '${food.name} added to cart'),
                         duration: const Duration(seconds: 1),
                       ),
                     );

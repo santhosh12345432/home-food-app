@@ -58,6 +58,19 @@ class _FoodDetailsBodyState extends ConsumerState<_FoodDetailsBody> {
   bool get _outOfStock =>
       !_food.isAvailable || _food.availableQuantity <= 0;
 
+  Future<void> _addToCart(Food food) async {
+    final error = await ref
+        .read(cartControllerProvider.notifier)
+        .addFood(food.id, _quantity);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ?? '$_quantity × ${food.name} added to cart'),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final food = _food;
@@ -224,19 +237,7 @@ class _FoodDetailsBodyState extends ConsumerState<_FoodDetailsBody> {
                 child: FilledButton(
                   onPressed: _outOfStock
                       ? null
-                      : () {
-                          ref
-                              .read(cartControllerProvider.notifier)
-                              .addFood(food.id, _quantity);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '$_quantity × ${food.name} added to cart',
-                              ),
-                              duration: const Duration(seconds: 1),
-                            ),
-                          );
-                        },
+                      : () => _addToCart(food),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
                   ),

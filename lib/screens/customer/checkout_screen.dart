@@ -101,8 +101,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         },
       ),
       bottomNavigationBar: previewAsync.when(
-        loading: () => const _PlaceOrderBar(total: null, busy: false, onPlaceOrder: null),
-        error: (_, __) => const SizedBox.shrink(),
+        loading: () =>
+            const _PlaceOrderBar(total: null, busy: false, onPlaceOrder: null),
+        error: (error, _) => _PlaceOrderBar(
+          total: null,
+          busy: _placing,
+          onPlaceOrder: _placeOrder,
+          error: AppException.friendly(error),
+        ),
         data: (preview) => _PlaceOrderBar(
           total: preview.total,
           busy: _placing,
@@ -229,19 +235,28 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ),
           if (previewAsync.hasError)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                children: [
-                  const Icon(Icons.info_outline, size: 16, color: AppColors.error),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      AppException.friendly(previewAsync.error!),
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.error),
+              padding: const EdgeInsets.only(top: 12),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.error.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.error_outline,
+                        size: 18, color: AppColors.error),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        AppException.friendly(previewAsync.error!),
+                        style: const TextStyle(
+                            fontSize: 13, color: AppColors.error),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           const SizedBox(height: 20),
@@ -525,11 +540,13 @@ class _PlaceOrderBar extends StatelessWidget {
     required this.total,
     required this.busy,
     this.onPlaceOrder,
+    this.error,
   });
 
   final double? total;
   final bool busy;
   final VoidCallback? onPlaceOrder;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -541,8 +558,28 @@ class _PlaceOrderBar extends StatelessWidget {
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.divider)),
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
+            if (error != null) ...[
+              Row(
+                children: [
+                  const Icon(Icons.error_outline,
+                      size: 16, color: AppColors.error),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      error!,
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.error),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+            Row(
+              children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,6 +611,8 @@ class _PlaceOrderBar extends StatelessWidget {
                     : const Text('Place Order'),
               ),
             ),
+            ],
+          ),
           ],
         ),
       ),

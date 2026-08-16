@@ -22,10 +22,13 @@ class CartController extends AsyncNotifier<Cart> {
     return Cart(cartId: cartId, items: items);
   }
 
-  Future<void> addFood(String foodId, int quantity) async {
+  /// Adds an item to the cart. Returns an error message, or null on success.
+  Future<String?> addFood(String foodId, int quantity) async {
     final current = state.valueOrNull;
     final auth = ref.read(authControllerProvider).valueOrNull;
-    if (current == null || auth is! AuthAuthenticated) return;
+    if (current == null || auth is! AuthAuthenticated) {
+      return 'You need to sign in before adding items to your cart.';
+    }
 
     final repo = ref.read(cartRepositoryProvider);
     final cartId = current.cartId;
@@ -36,11 +39,29 @@ class CartController extends AsyncNotifier<Cart> {
         break;
       }
     }
+
+    // Orders are limited to one seller at a time. Reject early with a clear
+    // message instead of failing at checkout.
+    if (existing == null && current.items.isNotEmpty) {
+      final newFood =
+          await ref.read(catalogRepositoryProvider).fetchFoodById(foodId);
+      final newSellerId = newFood?.seller?.id;
+      final cartSeller = current.items.first.food.seller;
+      if (newSellerId != null &&
+          cartSeller?.id != null &&
+          newSellerId != cartSeller!.id) {
+        return 'Your cart already has items from ${cartSeller.shopName}. '
+            'You can only order from one seller at a time — clear your cart '
+            'to add items from another shop.';
+      }
+    }
+
     final nextQuantity = (existing?.quantity ?? 0) + quantity;
     await repo.addItem(cartId, foodId, nextQuantity);
 
     final items = await repo.fetchItems(cartId);
     state = AsyncValue.data(Cart(cartId: cartId, items: items));
+    return null;
   }
 
   Future<void> setQuantity(String cartItemId, int quantity) async {
