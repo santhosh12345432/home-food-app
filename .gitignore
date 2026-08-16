@@ -1,0 +1,37 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+pubspec.lock
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+
+# Local config / secrets - NEVER commit real keys
+.env
+*.env.local
+*.env.production
+config/local/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+android/.kotlin/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Firebase (keep the placeholder templates, not real files)
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+lib/firebase_options.dart
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+
+# Build logs
+build_apk.log
+build_apk_err.log
